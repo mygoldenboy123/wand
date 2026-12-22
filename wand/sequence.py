@@ -348,7 +348,8 @@ class SingleImage(BaseImage):
     @property
     def delay(self):
         """(:class:`numbers.Integral`) The delay to pause before display
-        the ``with ...`` context.
+        the next image (in the :attr:`~wand.image.BaseImage.sequence` of
+        its :attr:`container`).  It's hundredths of a second.
 
         """
         if self._delay is None:
