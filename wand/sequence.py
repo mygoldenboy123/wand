@@ -90,14 +90,14 @@ class Sequence(ImageProperty, abc.MutableSequence):
             start = length + slice_.start
         else:
             start = slice_.start
-        start = min(length, start)
+        start = max(0, min(length, start))
         if slice_.stop is None:
-            stop = 0
+            stop = length
         elif slice_.stop < 0:
             stop = length + slice_.stop
         else:
             stop = slice_.stop
-        stop = min(length, stop or length)
+        stop = max(0, min(length, stop))
         return range(start, stop) if as_range else slice(start, stop, None)
 
     def __getitem__(self, index):
@@ -247,6 +247,41 @@ class Sequence(ImageProperty, abc.MutableSequence):
             self.instances[offset:] = null_list
         else:
             self.instances[offset:offset] = null_list
+
+    def reorder(self, indices):
+        """Reorders frames according to a permutation of their indices.
+
+        :param indices: An iterable containing each frame index exactly once.
+                        Negative indices are supported.
+        :type indices: :class:`collections.abc.Iterable`
+        :raises TypeError: If an index is not an integer.
+        :raises ValueError: If the iterable does not contain every frame index
+                            exactly once.
+
+        .. versionadded:: 0.7.5
+        """
+        if not isinstance(indices, abc.Iterable):
+            raise TypeError('indices must be iterable, not ' + repr(indices))
+        indices = list(indices)
+        length = len(self)
+        if len(indices) != length:
+            raise ValueError(
+                f"indices must contain exactly {length} items"
+            )
+        try:
+            normalized = [self.validate_position(index) for index in indices]
+        except IndexError:
+            raise ValueError(
+                "indices must contain each frame index exactly once"
+            )
+        if len(set(normalized)) != length:
+            raise ValueError(
+                "indices must contain each frame index exactly once"
+            )
+        images = list(self)
+        reordered = [images[index] for index in normalized]
+        self.clear()
+        self.extend(reordered)
 
     def _repr_png_(self):  # pragma: no cover
         library.MagickResetIterator(self.image.wand)

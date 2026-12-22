@@ -45,6 +45,11 @@ def test_getitem(fx_asset):
         assert img.size == size
 
 
+def test_getitem_empty_slice(fx_asset):
+    with Image(filename=str(fx_asset.joinpath('bird.png'))) as img:
+        assert img.sequence[0:0] == []
+
+
 def test_setitem(fx_asset):
     with Image(filename=str(fx_asset.joinpath('apple.ico'))) as imga:
         with Image(filename=str(fx_asset.joinpath('google.ico'))) as imgg:
@@ -85,7 +90,8 @@ slices = {
     'to_back': slice(None, -2, None),
     'middle': slice(1, 3, None),
     'from_overflow': slice(10, None, None),
-    'to_overflow': slice(None, 10, None)
+    'to_overflow': slice(None, 10, None),
+    'from_negative_overflow': slice(-10, None, None)
 }
 
 slice_items = list(sorted(slices.items(), key=lambda k: k[0]))
@@ -260,6 +266,46 @@ def test_extend_first_sequence(fx_asset):
             expire(a)
             assert list(a.sequence) == instances
         assert len(a.sequence) == 6
+
+
+def test_reorder(fx_asset):
+    with Image(filename=str(fx_asset.joinpath('apple.ico'))) as img:
+        instances = list(img.sequence)
+        img.sequence.reorder([2, 0, 3, 1])
+        assert list(img.sequence) == [
+            instances[2], instances[0], instances[3], instances[1]
+        ]
+
+
+def test_reorder_negative_indices_and_generator(fx_asset):
+    with Image(filename=str(fx_asset.joinpath('apple.ico'))) as img:
+        instances = list(img.sequence)
+        indices = (i for i in [-2, -4, -1, -3])
+        img.sequence.reorder(indices)
+        assert list(img.sequence) == [
+            instances[2], instances[0], instances[3], instances[1]
+        ]
+
+
+@mark.parametrize('indices', [
+    [0, 1, 2],
+    [0, 0, 2, 3],
+    [0, 1, 2, 4],
+    [0, 1, 2, '3'],
+])
+def test_reorder_invalid(indices, fx_asset):
+    with Image(filename=str(fx_asset.joinpath('apple.ico'))) as img:
+        instances = list(img.sequence)
+        error = TypeError if isinstance(indices[-1], str) else ValueError
+        with raises(error):
+            img.sequence.reorder(indices)
+        assert list(img.sequence) == instances
+
+
+def test_reorder_empty():
+    with Image() as img:
+        img.sequence.reorder([])
+        assert len(img.sequence) == 0
 
 
 def test_container(fx_asset):
