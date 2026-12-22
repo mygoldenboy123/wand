@@ -6,6 +6,15 @@ Wand Changelog
 0.7 series
 ~~~~~~~~~~
 
+Next release
+------------
+
+ - Added :meth:`Sequence.reorder() <wand.sequence.Sequence.reorder>` to
+   reorder image frames using a permutation of frame indices.
+ - Fixed :class:`Sequence <wand.sequence.Sequence>` slice normalization for
+   empty slices and negative bounds that exceed the sequence length.
+
+
 
 .. _changelog-0.7.4:
 
